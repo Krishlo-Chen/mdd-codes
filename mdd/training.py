@@ -162,9 +162,10 @@ class MDDTTrainer(Trainer):
         texts, motions, lengths = batch
         with torch.no_grad():
             codes = self.kcq.encode(motions.to(self.device).float())
+        text = self.model.encode_text(texts)
         lengths = lengths.to(self.device) // UNIT_LENGTH
         for step in range(self.opt.num_steps):
-            loss, accuracy = self.model(codes, texts, lengths, step, self.opt.num_steps)
+            loss, accuracy = self.model(codes, text, lengths, step, self.opt.num_steps)
             yield {'loss': loss, 'accuracy': accuracy}
 
     def predict(self, texts, motions, lengths):

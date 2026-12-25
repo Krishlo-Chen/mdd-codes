@@ -46,7 +46,7 @@ class PositionalEncoding(nn.Module):
 
 class MDDT(nn.Module):
     def __init__(self, num_codes=512, code_dim=512, latent_dim=384, ff_size=1024, num_layers=6, num_heads=6,
-                 dropout=0.2, cond_drop_prob=0.1, step_token=False):
+                 dropout=0.2, cond_drop_prob=0.1):
         super().__init__()
         self.num_codes = num_codes
         self.mask_id, self.pad_id = num_codes, num_codes + 1
@@ -55,7 +55,6 @@ class MDDT(nn.Module):
         self.code_embedding = nn.Embedding(num_codes + 2, code_dim)
         self.code_proj = nn.Linear(code_dim, latent_dim)
         self.text_proj = nn.Linear(CLIP_DIM, latent_dim)
-        self.step_proj = nn.Linear(1, latent_dim) if step_token else None
         self.position = PositionalEncoding(latent_dim, dropout)
         layer = nn.TransformerEncoderLayer(latent_dim, num_heads, ff_size, dropout, activation='gelu')
         self.transformer = nn.TransformerEncoder(layer, num_layers, enable_nested_tensor=False)
@@ -92,18 +91,15 @@ class MDDT(nn.Module):
             # Deconstructed diffusion: the signal weight falls linearly with t.
             x = math.sqrt(1 - step / num_steps) * x + math.sqrt(step / num_steps) * torch.randn_like(x)
 
-        if self.step_proj is not None:
-            t = torch.full((1, x.shape[1], 1), float(step), device=x.device)
-            x = torch.cat([self.step_proj(t), x])
-
-        num_extra = len(x) - codes.shape[1]
-        padding = F.pad(padding, (num_extra, 0), value=False)
-        x = self.transformer(x, src_key_padding_mask=padding)[num_extra:]
+        padding = F.pad(padding, (1, 0), value=False)  # the text is never padding
+        x = self.transformer(x, src_key_padding_mask=padding)[1:]
         return self.head(x).transpose(0, 1)
 
-    def forward(self, codes, texts, lengths, step=0, num_steps=10):
-        """Training loss and accuracy at one diffusion step. lengths are in codes."""
-        text = self.encode_text(texts)
+    def forward(self, codes, text, lengths, step=0, num_steps=10):
+        """Training loss and accuracy at one diffusion step.
+
+        codes: (B, T), text: (B, 512) from encode_text, lengths: (B,) in codes.
+        """
         valid = lengths_to_mask(lengths, codes.shape[1])
         target = codes.masked_fill(~valid, self.pad_id)
 
