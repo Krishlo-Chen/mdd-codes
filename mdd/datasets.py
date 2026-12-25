@@ -36,7 +36,7 @@ DATASETS = {
                 (9, 14, 17, 19, 21), (9, 13, 16, 18, 20))),
     'kit': DatasetInfo(
         root='./dataset/KIT-ML', num_joints=21, dim_pose=251, fps=12.5, min_length=24,
-        cond_scale=2, plot_radius=2000,
+        cond_scale=2, plot_radius=1200,
         chains=((0, 11, 12, 13, 14, 15), (0, 16, 17, 18, 19, 20), (0, 1, 2, 3, 4),
                 (3, 5, 6, 7), (3, 8, 9, 10))),
 }

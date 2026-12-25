@@ -39,14 +39,14 @@ def main():
     parser.add_argument('--output', default='./generation', help='output folder')
     opt, run_dir = parse(parser)
     info = DATASETS[opt.dataset]
+    texts, lengths = read_prompts(opt)
+    if 0 in lengths and opt.dataset != 't2m':
+        parser.error('the length estimator only covers HumanML3D, please set the length')
 
     mddt, kcq_name = load_mddt(run_dir, opt.device)
     kcq, mean, std = load_kcq(pjoin(opt.checkpoints_dir, opt.dataset, kcq_name), opt.device)
 
-    texts, lengths = read_prompts(opt)
     if 0 in lengths:
-        if opt.dataset != 't2m':
-            parser.error('the length estimator only covers HumanML3D, please set the length')
         estimator = load_length_estimator(opt.checkpoints_dir, opt.device)
         with torch.no_grad():
             estimated = Categorical(logits=estimator(mddt.encode_text(texts))).sample() * UNIT_LENGTH
