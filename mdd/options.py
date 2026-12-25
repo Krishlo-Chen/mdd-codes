@@ -47,4 +47,5 @@ def parse(parser):
     random.seed(opt.seed)
     np.random.seed(opt.seed)
     torch.manual_seed(opt.seed)
+    torch.set_float32_matmul_precision('high')  # faster on recent GPUs
     return opt, pjoin(opt.checkpoints_dir, opt.dataset, opt.name)
