@@ -188,7 +188,7 @@ if __name__ == '__main__':
         with open(opt.text_path, 'r') as f:
             lines = f.readlines()
             for line in lines:
-                infos = line.split('#')
+                infos = line.strip().split('#')
                 prompt_list.append(infos[0])
                 if len(infos) == 1 or (not infos[1].isdigit()):
                     est_length = True

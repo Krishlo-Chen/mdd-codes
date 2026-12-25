@@ -1,24 +1,18 @@
-cd checkpoints
+#!/bin/bash
+# Evaluation networks for HumanML3D and KIT-ML, needed for training and evaluation.
+set -e
+mkdir -p checkpoints/t2m checkpoints/kit
 
-cd t2m 
-echo -e "Downloading evaluation models for HumanML3D dataset"
-gdown --fuzzy https://drive.google.com/file/d/1oLhSH7zTlYkQdUWPv3-v4opigB7pXkFk/view?usp=sharing
-echo -e "Unzipping humanml3d_evaluator.zip"
-unzip humanml3d_evaluator.zip
-
-echo -e "Clearning humanml3d_evaluator.zip"
+echo "Downloading the evaluator for HumanML3D"
+cd checkpoints/t2m
+gdown 19C_eiEr0kMGlYVJy_yFL6_Dhk3RvmwhM -O humanml3d_evaluator.zip
+unzip -n -q humanml3d_evaluator.zip
 rm humanml3d_evaluator.zip
 
-cd ../kit/
-echo -e "Downloading pretrained models for KIT-ML dataset"
-gdown --fuzzy https://drive.google.com/file/d/115n1ijntyKDDIZZEuA_aBgffyplNE5az/view?usp=sharing
-
-echo -e "Unzipping kit_evaluator.zip"
-unzip kit_evaluator.zip
-
-echo -e "Clearning kit_evaluator.zip"
+echo "Downloading the evaluator for KIT-ML"
+cd ../kit
+gdown 1TKIZ3TSSZawpilC-7Kw7Ws4sNNuzb49p -O kit_evaluator.zip
+unzip -n -q kit_evaluator.zip
 rm kit_evaluator.zip
 
-cd ../../
-
-echo -e "Downloading done!"
+echo "Done"
