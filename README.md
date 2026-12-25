@@ -107,4 +107,4 @@ Each test runs 20 times and reports the mean with a 95% confidence interval.
 
 ## Acknowledgements
 
-This code is built on [MoMask](https://github.com/EricGuo5513/momask-codes), released under the [MIT License](LICENSE-MoMask). The evaluation networks and the data processing come from [HumanML3D](https://github.com/EricGuo5513/HumanML3D).
+This code is built on [MoMask](https://github.com/EricGuo5513/momask-codes), released under the [MIT License](third_party/MoMask-LICENSE.txt). The evaluation networks and the data processing come from [HumanML3D](https://github.com/EricGuo5513/HumanML3D).
