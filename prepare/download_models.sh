@@ -1,6 +1,5 @@
 #!/bin/bash
-# MoMask checkpoints. MDD uses the length estimator inside them to choose a motion length.
-# Existing files under ./checkpoints are kept.
+# MoMask checkpoints. They contain the length estimator that chooses the length of a motion.
 set -e
 mkdir -p checkpoints/t2m checkpoints/kit
 
