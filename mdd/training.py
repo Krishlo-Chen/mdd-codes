@@ -67,7 +67,8 @@ class Trainer:
         values = {key: float(value) for key, value in values.items()}
         for key, value in values.items():
             self.writer.add_scalar(f'{prefix}/{key}', value, step)
-        print(f'[{prefix} {step}] ' + '  '.join(f'{key} {value:.4f}' for key, value in values.items()))
+        print(f'[{prefix} {step}] ' + '  '.join(f'{key} {value:.4f}' for key, value in values.items()),
+              flush=True)
 
     def fit(self, train_loader, val_loader, eval_loader, evaluator):
         while self.epoch < self.opt.epochs:

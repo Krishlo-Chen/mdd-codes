@@ -1,4 +1,4 @@
-"""Renders a motion as a stick figure video. Needs ffmpeg."""
+"""Renders a motion as a stick figure video."""
 import textwrap
 
 import matplotlib
@@ -6,7 +6,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.animation import FuncAnimation
+from matplotlib.animation import FFMpegWriter, FuncAnimation
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
 COLORS = ('red', 'blue', 'black', 'red', 'blue')
@@ -14,6 +14,9 @@ COLORS = ('red', 'blue', 'black', 'red', 'blue')
 
 def save_video(path, joints, info, title=''):
     """joints: (frames, joints, 3). info is an entry of DATASETS."""
+    if not FFMpegWriter.isAvailable():
+        print(f'Skipped {path}, because ffmpeg is not installed')
+        return
     joints = np.array(joints, dtype=float)
     joints[..., 1] -= joints[..., 1].min()
     low, high = joints.min(axis=(0, 1)), joints.max(axis=(0, 1))
@@ -42,5 +45,5 @@ def save_video(path, joints, info, title=''):
         for chain, color in zip(info.chains, COLORS):
             ax.plot(*joints[frame, list(chain)].T, linewidth=3, color=color)
 
-    FuncAnimation(fig, draw, frames=len(joints)).save(path, fps=info.fps)
+    FuncAnimation(fig, draw, frames=len(joints)).save(path, writer=FFMpegWriter(fps=info.fps))
     plt.close(fig)
