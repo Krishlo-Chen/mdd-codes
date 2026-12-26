@@ -34,7 +34,7 @@ def add_training_options(parser, epochs, batch_size, lr, eval_every):
 def add_sampling_options(parser):
     parser.add_argument('--num_steps', type=int, default=10, help='inference steps')
     parser.add_argument('--cond_scale', type=float,
-                        help='scale of classifier-free guidance, by default 4 for t2m and 2 for kit')
+                        help='scale of classifier-free guidance, by default 6 for t2m and 2 for kit')
     parser.add_argument('--temperature', type=float, default=1., help='sampling temperature')
 
 

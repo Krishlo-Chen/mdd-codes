@@ -31,7 +31,7 @@ class DatasetInfo:
 DATASETS = {
     't2m': DatasetInfo(
         root='./dataset/HumanML3D', num_joints=22, dim_pose=263, fps=20, min_length=40,
-        cond_scale=4, plot_radius=2,
+        cond_scale=6, plot_radius=2,
         chains=((0, 2, 5, 8, 11), (0, 1, 4, 7, 10), (0, 3, 6, 9, 12, 15),
                 (9, 14, 17, 19, 21), (9, 13, 16, 18, 20))),
     'kit': DatasetInfo(

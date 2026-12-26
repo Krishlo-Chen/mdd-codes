@@ -13,25 +13,11 @@ git clone https://github.com/Krishlo-Chen/mdd-codes.git
 cd mdd-codes
 pip install -r requirements.txt
 
+bash prepare/download_mdd.sh         # pretrained MDD
 bash prepare/download_models.sh      # length estimator, from MoMask
-bash prepare/download_evaluator.sh   # evaluation networks
-bash prepare/download_glove.sh       # word vectors for the evaluation
 ```
 
 Tested with Python 3.11 and PyTorch 2.12. Saving videos needs `ffmpeg`.
-
-Prepare the datasets by following [HumanML3D](https://github.com/EricGuo5513/HumanML3D), and place them in `./dataset/HumanML3D` and `./dataset/KIT-ML`.
-
-## Training
-
-```bash
-python train_kcq.py    # stage 1: Kinematic Chain Quantization
-python train_mddt.py   # stage 2: Masked Deconstructed Diffusion Transformer
-```
-
-The defaults are the settings of the paper on HumanML3D. Add `--dataset kit` for KIT-ML, `--resume` to continue a run, and `--help` to see all options.
-
-Each run is saved in `./checkpoints/<dataset>/<name>`, with the checkpoints `best_fid.pt` and `latest.pt`, a TensorBoard log and sample videos.
 
 ## Generation
 
@@ -43,6 +29,24 @@ python generate.py --text_file assets/prompts.txt
 Each line of the file is `text#frames`, at 20 frames per second. Without a length, the length estimator chooses one. For a single sentence, set it with `--length`.
 
 Every motion is saved in `./generation` as joint positions (`.npy`), a skeleton (`.bvh`) and a preview (`.mp4`). To use the skeleton on a Mixamo character in Blender, load `assets/mapping.json` in the [KeeMap](https://github.com/nkeeline/Keemap-Blender-Rig-ReTargeting-Addon) add-on.
+
+## Training
+
+Prepare the datasets by following [HumanML3D](https://github.com/EricGuo5513/HumanML3D), and place them in `./dataset/HumanML3D` and `./dataset/KIT-ML`. Training and evaluation also need:
+
+```bash
+bash prepare/download_evaluator.sh   # evaluation networks
+bash prepare/download_glove.sh       # word vectors
+```
+
+Then train the two stages:
+
+```bash
+python train_kcq.py    # stage 1: Kinematic Chain Quantization
+python train_mddt.py   # stage 2: Masked Deconstructed Diffusion Transformer
+```
+
+Add `--dataset kit` for KIT-ML, `--resume` to continue a run, and `--help` to see all options. Runs are saved in `./checkpoints/<dataset>/<name>`, and the pretrained models are in `kcq` and `mddt`, so give new runs another `--name`.
 
 ## Evaluation
 
