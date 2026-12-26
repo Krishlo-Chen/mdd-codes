@@ -113,7 +113,10 @@ def load_text_motions(dataset, split):
         full_texts = []
         with open(text_path, encoding='utf-8') as f:
             for line in f:
-                caption, tokens, start, end = line.strip().split('#')[:4]
+                fields = line.strip().split('#')
+                if len(fields) != 4:  # a few captions in KIT-ML are broken
+                    continue
+                caption, tokens, start, end = fields
                 text = (caption, tokens.split(' '))
                 start, end = np.nan_to_num(float(start)), np.nan_to_num(float(end))
                 if start == 0 and end == 0:

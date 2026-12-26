@@ -1,4 +1,4 @@
-"""Command line options shared by the scripts. The defaults are the settings of the paper."""
+"""Command line options shared by the scripts."""
 import argparse
 import random
 from os.path import join as pjoin
@@ -20,15 +20,14 @@ def base_parser(description, name):
     return parser
 
 
-def add_training_options(parser, epochs, batch_size, milestones):
+def add_training_options(parser, epochs, batch_size, lr, eval_every):
     parser.add_argument('--epochs', type=int, default=epochs, help='number of epochs')
     parser.add_argument('--batch_size', type=int, default=batch_size, help='batch size')
-    parser.add_argument('--lr', type=float, default=2e-4, help='learning rate')
+    parser.add_argument('--lr', type=float, default=lr, help='highest learning rate')
     parser.add_argument('--warm_up', type=int, default=2000, help='warm-up iterations')
-    parser.add_argument('--milestones', type=int, nargs='+', default=milestones,
-                        help='iterations at which the learning rate drops tenfold')
-    parser.add_argument('--log_every', type=int, default=50, help='iterations between two log lines')
-    parser.add_argument('--sample_every', type=int, default=10, help='epochs between two sets of sample videos')
+    parser.add_argument('--log_every', type=int, default=100, help='iterations between two log lines')
+    parser.add_argument('--eval_every', type=int, default=eval_every, help='epochs between two evaluations')
+    parser.add_argument('--sample_every', type=int, default=20, help='epochs between two sets of sample videos')
     parser.add_argument('--resume', action='store_true', help='continue from the latest checkpoint')
 
 

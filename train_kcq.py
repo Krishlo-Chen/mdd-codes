@@ -12,7 +12,7 @@ from mdd.training import KCQTrainer
 
 def main():
     parser = base_parser(__doc__, name='kcq')
-    add_training_options(parser, epochs=50, batch_size=256, milestones=[150_000, 250_000])
+    add_training_options(parser, epochs=20, batch_size=256, lr=2e-4, eval_every=1)
     parser.add_argument('--window_size', type=int, default=64, help='frames per training window')
     parser.add_argument('--num_codes', type=int, default=512, help='size of the codebook')
     parser.add_argument('--code_dim', type=int, default=512, help='dimension of a code')
@@ -28,10 +28,11 @@ def main():
     train, val = (MotionWindowDataset(opt.dataset, split, mean, std, opt.window_size) for split in ('train', 'val'))
 
     model = KCQ(opt.dataset, opt.num_codes, opt.code_dim, opt.width)
-    trainer = KCQTrainer(model, opt, run_dir, opt.device, mean, std)
+    loader = train_loader(train, opt.batch_size)
+    trainer = KCQTrainer(model, opt, run_dir, len(loader), mean, std)
     if opt.resume:
         trainer.resume()
-    trainer.fit(train_loader(train, opt.batch_size), train_loader(val, opt.batch_size),
+    trainer.fit(loader, train_loader(val, opt.batch_size),
                 eval_loader(opt.dataset, 'val', checkpoints_dir=opt.checkpoints_dir),
                 Evaluator(opt.dataset, opt.device, opt.checkpoints_dir))
 

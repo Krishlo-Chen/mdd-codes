@@ -45,10 +45,11 @@ class PositionalEncoding(nn.Module):
 
 
 class MDDT(nn.Module):
-    def __init__(self, num_codes=512, code_dim=512, latent_dim=384, ff_size=1024, num_layers=6, num_heads=6,
-                 dropout=0.2, cond_drop_prob=0.1):
+    def __init__(self, num_codes=512, code_dim=512, latent_dim=384, ff_size=1024, num_layers=8, num_heads=6,
+                 dropout=0.2, cond_drop_prob=0.1, diffusion_steps=10):
         super().__init__()
         self.num_codes = num_codes
+        self.diffusion_steps = diffusion_steps
         self.mask_id, self.pad_id = num_codes, num_codes + 1
         self.cond_drop_prob = cond_drop_prob
 
@@ -60,15 +61,18 @@ class MDDT(nn.Module):
         self.transformer = nn.TransformerEncoder(layer, num_layers, enable_nested_tensor=False)
         self.head = nn.Sequential(nn.Linear(latent_dim, latent_dim), nn.GELU(),
                                   nn.LayerNorm(latent_dim, eps=1e-12), nn.Linear(latent_dim, num_codes))
-        self.apply(self.init_weights)
+        self.init_weights()
         self.clip = clip.load('ViT-B/32', device='cpu', jit=False)[0].eval().requires_grad_(False)
 
-    @staticmethod
-    def init_weights(module):
-        if isinstance(module, (nn.Linear, nn.Embedding)):
-            nn.init.normal_(module.weight, std=0.02)
-        if isinstance(module, nn.Linear):
-            nn.init.zeros_(module.bias)
+    def init_weights(self):
+        for module in self.modules():
+            if isinstance(module, nn.Linear):
+                nn.init.normal_(module.weight, std=0.02)
+                nn.init.zeros_(module.bias)
+        # The diffusion schedule assumes features of unit variance. CLIP features have a norm of about 10.
+        nn.init.normal_(self.code_embedding.weight)
+        nn.init.normal_(self.code_proj.weight, std=self.code_proj.in_features ** -0.5)
+        nn.init.normal_(self.text_proj.weight, std=0.1)
 
     def state_dict_without_clip(self):
         return {k: v for k, v in self.state_dict().items() if not k.startswith('clip.')}
@@ -78,30 +82,31 @@ class MDDT(nn.Module):
         tokens = clip.tokenize(texts, truncate=True).to(self.text_proj.weight.device)
         return self.clip.encode_text(tokens).float()
 
-    def predict(self, codes, text, padding, step=0, num_steps=10):
-        """Predict the clean codes. step is the diffusion step t, and t = 0 means no noise.
+    def predict(self, codes, text, padding, step=None):
+        """Predict the clean codes from masked codes.
 
         codes: (B, T), text: (B, 512), padding: (B, T) with True at padded positions.
+        step: (B,) diffusion steps of the noise to add, for training only.
         Returns logits of shape (B, T, num_codes).
         """
         x = self.position(self.code_proj(self.code_embedding(codes).transpose(0, 1)))
         x = torch.cat([self.text_proj(text)[None], x])  # (1 + T, B, D)
 
-        if self.training:
-            # Deconstructed diffusion: the signal weight falls linearly with t.
-            x = math.sqrt(1 - step / num_steps) * x + math.sqrt(step / num_steps) * torch.randn_like(x)
+        if step is not None:
+            # Deconstructed diffusion: the signal weight falls linearly with the step.
+            noise_level = (step / self.diffusion_steps)[None, :, None]
+            x = (1 - noise_level).sqrt() * x + noise_level.sqrt() * torch.randn_like(x)
 
         padding = F.pad(padding, (1, 0), value=False)  # the text is never padding
         x = self.transformer(x, src_key_padding_mask=padding)[1:]
         return self.head(x).transpose(0, 1)
 
-    def forward(self, codes, text, lengths, step=0, num_steps=10):
-        """Training loss and accuracy at one diffusion step.
+    def forward(self, codes, text, lengths):
+        """Loss and accuracy on the masked codes.
 
         codes: (B, T), text: (B, 512) from encode_text, lengths: (B,) in codes.
         """
         valid = lengths_to_mask(lengths, codes.shape[1])
-        target = codes.masked_fill(~valid, self.pad_id)
 
         # Choose the codes to mask.
         ratio = mask_ratio(torch.rand(len(codes), device=codes.device))
@@ -111,19 +116,23 @@ class MDDT(nn.Module):
 
         # As in BERT, 10% of them become a random code, most others the mask token, and a few stay.
         randomized = random_subset(masked, 0.1)
-        inputs = torch.where(randomized, torch.randint_like(codes, self.num_codes), target)
+        inputs = torch.where(randomized, torch.randint_like(codes, self.num_codes), codes)
         inputs = inputs.masked_fill(random_subset(masked & ~randomized, 0.88), self.mask_id)
+        inputs = inputs.masked_fill(~valid, self.pad_id)
 
-        # Classifier-free guidance: drop the text now and then.
+        step = None
         if self.training:
+            # Classifier-free guidance: drop the text now and then.
             dropped = torch.bernoulli(torch.full((len(text), 1), self.cond_drop_prob, device=text.device))
             text = text * (1 - dropped)
+            # Step t has the loss weight 1 - t / T. Sampling t with this probability has the same effect,
+            # and spends less time on steps that are mostly noise.
+            weight = 1 - torch.arange(self.diffusion_steps, device=codes.device) / self.diffusion_steps
+            step = torch.multinomial(weight, len(codes), replacement=True)
 
-        logits = self.predict(inputs, text, ~valid, step, num_steps)
-        loss = F.cross_entropy(logits.transpose(1, 2), target, ignore_index=self.pad_id)
-        if self.training:
-            loss = loss * (1 - step / num_steps)
-        accuracy = (logits.argmax(-1) == target)[valid].float().mean()
+        logits = self.predict(inputs, text, ~valid, step)
+        loss = F.cross_entropy(logits[masked].float(), codes[masked])
+        accuracy = (logits[masked].argmax(-1) == codes[masked]).float().mean()
         return loss, accuracy
 
     @torch.no_grad()
